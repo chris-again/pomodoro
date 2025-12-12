@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro</title>
+    <meta name="description" content="insert description">
+
+    <link rel="stylesheet" href="candle_relative.css">
+    <link rel="icon" type="image/png" href="favicon/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
+    <link rel="shortcut icon" href="favicon/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png" />
+    <link rel="manifest" href="favicon/site.webmanifest" />
+    <style>
+        /* CSS Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --red: #f08080;
+            --redHover: #d85c5c;
+            --background-color: #222;
+            --green: #04AA6D;
+            --greenHover: #039e64;
+            --white: #fafafa;
+            --blue: #8080F0;
+            --green2: #80F080;
+
+        }
+
+
+
+        @font-face {
+            font-family: 'honyaji-reregular';
+            src: url('honyaji-re-webfont.woff2') format('woff2'),
+                url('honyaji-re-webfont.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        body {
+            display: flex;
+            justify-content: top;
+            flex-direction: column;
+            align-items: top;
+            height: 100svh;
+            background-color: var(--red);
+        }
+
+        #timer-container {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--background-color);
+            height: 100svh;
+            overflow: hidden;
+            border-radius: 10px;
+            margin: 1em 5px;
+        }
+
+        .top-section,
+        .bottom-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mode-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            align-items: stretch;
+            margin-top: 2em;
+        }
+
+        .mode-buttons button {
+            padding: 0.5em 1em;
+            margin: 0.2em;
+            border-radius: 10px;
+            border: 2px solid black;
+            background-color: white;
+            cursor: pointer;
+            font-family: 'honyaji-reregular', sans-serif;
+            font-weight: 600;
+            z-index: 2;
+        }
+
+        .mode-buttons button:nth-child(1).active {
+            background-color: var(--red);
+        }
+
+        .mode-buttons button:nth-child(2).active {
+            background-color: var(--green);
+        }
+
+        .mode-buttons button:nth-child(3).active {
+            background-color: var(--blue);
+        }
+
+        .timer {
+            font-size: 5em;
+            border: 2px solid #fafafa;
+            padding: 0.1em 0.2em;
+            border-radius: 20px;
+            margin: 0.2em 0;
+            color: #fafafa;
+            font-family: 'honyaji-reregular', sans-serif;
+        }
+
+        /* Play/Pause Button Style */
+        #playPauseBtn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            border-radius: 50%;
+            padding: 15px;
+            z-index: 1;
+        }
+
+        #playPauseBtn:active {
+            transform: scale(0.9);
+        }
+
+        #playPauseBtn.paused {
+            color: var(--red);
+        }
+
+        #playPauseBtn svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .stopped {
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        .settings {
+            color: #fafafa;
+        }
+
+        #settingsBtn {
+            position: absolute;
+            top: 0;
+            left: 0;
+            margin: 0.8em 0.5em;
+            border: none;
+            background: none;
+            color: #fafafa;
+            cursor: pointer;
+            font-size: 1.5em;
+            z-index: 1;
+        }
+
+        /************
+ * SETTINGS *
+ ************/
+
+        .settings-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .settings-dialog {
+            background-color: #333;
+            border-radius: 15px;
+            padding: 20px;
+            width: 90%;
+            max-width: 450px;
+            color: #fafafa;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #555;
+            padding-bottom: 10px;
+        }
+
+        .settings-header h2 {
+            font-size: 1.5em;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            color: #fafafa;
+            cursor: pointer;
+        }
+
+        .settings-content {
+            margin-bottom: 20px;
+        }
+
+        .settings-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            background-color: #444;
+        }
+
+        .settings-option label {
+            font-size: clamp(0.8em, 2vw, 1em);
+            margin-right: 10px;
+        }
+
+        /* Custom Checkbox Styling */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #555;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--red);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+
+        .save-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: var(--green);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .save-btn:hover {
+            background-color: var(--greenHover);
+        }
+
+        #resetBtn {
+            display: inline-block;
+            background-color: #555;
+            color: #fafafa;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #resetBtn:hover {
+            background-color: #666;
+        }
+
+        #resetBtn:active {
+            background-color: #444;
+            transform: translateY(1px);
+        }
+
+        .reset-option {
+            border: 2px solid var(--red);
+            color: var(--red);
+        }
+
+        .reset-option #resetBtn {
+            background-color: var(--red);
+        }
+
+        .reset-option #resetBtn:hover {
+            background-color: var(--redHover);
+        }
+
+        .settings-option input[type="number"] {
+            background-color: #555;
+            color: #fafafa;
+            border: 1px solid #666;
+            border-radius: 8px;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 1em;
+        }
+
+        input[type=number]::-webkit-outer-spin-button,
+        input[type=number]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .settings-option input[type="number"]:focus {
+            outline: none;
+            border-color: var(--red);
+            box-shadow: 0 0 0 2px rgba(240, 128, 128, 0.3);
+        }
+
+        .number-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .number-input-wrapper button {
+            background-color: #666;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+        }
+
+        .number-input-wrapper button:hover {
+            background-color: #888;
+        }
+
+        /************
+ * ALERTBOX *
+ ************/
+
+        .custom-alert-overlay {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .custom-alert {
+            position: absolute;
+            background-color: #333;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            animation: alertFadeIn 0.3s ease;
+            border: 2px solid var(--white);
+            top: 25%;
+        }
+
+        @keyframes alertFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .custom-alert-header {
+            padding: 15px 20px;
+            background-color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .custom-alert-title {
+            margin: 0;
+            font-size: 1.2em;
+            color: #fafafa;
+        }
+
+        .custom-alert-close {
+            background: none;
+            border: none;
+            color: #fafafa;
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 0 0 0 15px;
+        }
+
+        .custom-alert-body {
+            display: inline-block;
+            color: #fafafa;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2em;
+        }
+
+        .custom-alert-footer {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            background-color: #333;
+        }
+
+        .custom-alert-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .custom-alert-btn.confirm {
+            background-color: var(--green);
+            color: white;
+        }
+
+        .custom-alert-btn.cancel {
+            background-color: #666;
+            color: white;
+        }
+
+        .custom-alert-btn:hover {
+            filter: brightness(1.1);
+        }
+
+
+
+        /*********************
+ * COUNTDOWN OVERLAY *
+ *********************/
+
+        .countdown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .countdown-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .countdown-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            text-align: center;
+            color: white;
+            font-family: 'honyaji-reregular', sans-serif;
+            height: 100%;
+            padding-top: 5rem;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.5s ease-in, transform 0.5s ease-in;
+        }
+
+        .countdown-overlay.visible .countdown-content {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .prepare-text {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .next-mode {
+            font-size: 2rem;
+            margin: 2rem 0;
+            text-transform: capitalize;
+        }
+
+        .countdown-number {
+            font-size: 4rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="timer-container">
+
+        <div class="top-section">
+
+            <div class="settings">
+
+                <button id="settingsBtn">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <g transform="scale(1.2) translate(-2, -2)">
+                            <path fill-rule="evenodd" clip-rule="evenodd"
+                                d="M7 3C8.86384 3 10.4299 4.27477 10.874 6H19V8H10.874C10.4299 9.72523 8.86384 11 7 11C4.79086 11 3 9.20914 3 7C3 4.79086 4.79086 3 7 3ZM7 9C8.10457 9 9 8.10457 9 7C9 5.89543 8.10457 5 7 5C5.89543 5 5 5.89543 5 7C5 8.10457 5.89543 9 7 9Z"
+                                fill="currentColor" />
+                            <path fill-rule="evenodd" clip-rule="evenodd"
+                                d="M17 20C15.1362 20 13.5701 18.7252 13.126 17H5V15H13.126C13.5701 13.2748 15.1362 12 17 12C19.2091 12 21 13.7909 21 16C21 18.2091 19.2091 20 17 20ZM17 18C18.1046 18 19 17.1046 19 16C19 14.8954 18.1046 14 17 14C15.8954 14 15 14.8954 15 16C15 17.1046 15.8954 18 17 18Z"
+                                fill="currentColor" />
+                        </g>
+                    </svg>
+                </button>
+
+
+            </div>
+
+            <div class="mode-buttons">
+                <button id="pomodoro" class="active">pomodoro</button>
+                <button id="short-break">short break</button>
+                <button id="long-break">long break</button>
+            </div>
+
+            <div class="timer" id="timer-display">25:00</div>
+
+            <button id="playPauseBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <g transform="scale(1.5) translate(-4, -4)">
+                        <path d="M15 12.3301L9 16.6603L9 8L15 12.3301Z" fill="currentColor" />
+                    </g>
+                </svg></button>
+        </div>
+
+
+        <div class="bottom-section">
+            <div class="box">
+                <div class="shadows lit size-1"></div>
+                <div class="main" data-index="0"></div>
+                <div class="details"></div>
+                <div class="candle lit size-1 anim-1"></div>
+                <div class="eye glasses"></div>
+                <div class="eye eye-2 glasses"></div>
+                <div class="mouth happy"></div>
+                <!-- <div class="speech left">hi!</div> -->
+            </div>
+        </div>
+
+        <!-- Settings Dialog -->
+        <div class="settings-overlay" id="settingsOverlay">
+            <div class="settings-dialog">
+                <div class="settings-header">
+                    <h2>Settings</h2>
+                    <button class="close-btn" id="closeSettingsBtn">×</button>
+                </div>
+                <div class="settings-content">
+
+                    <!-- Timer Duration Settings -->
+                    <div class="settings-option">
+                        <label for="pomodoroDuration">Pomodoro (minutes)</label>
+                        <div class="number-input-wrapper">
+                            <button class="decrement"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M4 12C4 11.4477 4.44772 11 5 11H19C19.5523 11 20 11.4477 20 12C20 12.5523 19.5523 13 19 13H5C4.44772 13 4 12.5523 4 12Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                            <input type="number" id="pomodoroDuration" min="0.1" max="120" step="0.1">
+                            <button class="increment"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M12 4C11.4477 4 11 4.44772 11 5V11H5C4.44772 11 4 11.4477 4 12C4 12.5523 4.44772 13 5 13H11V19C11 19.5523 11.4477 20 12 20C12.5523 20 13 19.5523 13 19V13H19C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11H13V5C13 4.44772 12.5523 4 12 4Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                        </div>
+                    </div>
+                    <div class="settings-option">
+                        <label for="shortBreakDuration">Short Break (minutes)</label>
+                        <div class="number-input-wrapper">
+                            <button class="decrement"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M4 12C4 11.4477 4.44772 11 5 11H19C19.5523 11 20 11.4477 20 12C20 12.5523 19.5523 13 19 13H5C4.44772 13 4 12.5523 4 12Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                            <input type="number" id="shortBreakDuration" min="0.1" max="30" step="0.1">
+                            <button class="increment"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M12 4C11.4477 4 11 4.44772 11 5V11H5C4.44772 11 4 11.4477 4 12C4 12.5523 4.44772 13 5 13H11V19C11 19.5523 11.4477 20 12 20C12.5523 20 13 19.5523 13 19V13H19C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11H13V5C13 4.44772 12.5523 4 12 4Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                        </div>
+                    </div>
+                    <div class="settings-option">
+                        <label for="longBreakDuration">Long Break (minutes)</label>
+                        <div class="number-input-wrapper">
+                            <button class="decrement"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M4 12C4 11.4477 4.44772 11 5 11H19C19.5523 11 20 11.4477 20 12C20 12.5523 19.5523 13 19 13H5C4.44772 13 4 12.5523 4 12Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                            <input type="number" id="longBreakDuration" min="0.1" max="60" step="0.1">
+                            <button class="increment"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path
+                                        d="M12 4C11.4477 4 11 4.44772 11 5V11H5C4.44772 11 4 11.4477 4 12C4 12.5523 4.44772 13 5 13H11V19C11 19.5523 11.4477 20 12 20C12.5523 20 13 19.5523 13 19V13H19C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11H13V5C13 4.44772 12.5523 4 12 4Z"
+                                        fill="currentColor" />
+                                </svg></button>
+                        </div>
+                    </div>
+
+                    <div class="settings-option">
+                        <label for="autoStartPomodoros">Auto Start Pomodoros</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoStartPomodoros">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-option">
+                        <label for="autoStartBreaks">Auto Start Breaks</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoStartBreaks">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-option reset-option">
+                        <label for="resetBtn">Reset all to default</label>
+                        <button id="resetBtn">Reset</button>
+                    </div>
+                </div>
+                <button class="save-btn" id="saveSettingsBtn">Save Settings</button>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div id="customAlertOverlay" class="custom-alert-overlay">
+        <div class="custom-alert">
+            <div class="custom-alert-header">
+                <h3 class="custom-alert-title">Alert</h3>
+                <button class="custom-alert-close">&times;</button>
+            </div>
+            <div class="custom-alert-body">
+                <p>This is your custom alert message.</p>
+            </div>
+            <div class="custom-alert-footer">
+                <button class="custom-alert-btn confirm">OK</button>
+                <button class="custom-alert-btn cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="countdown-overlay" class="countdown-overlay">
+        <div class="countdown-content">
+            <div class="prepare-text">Prepare for</div>
+            <div class="next-mode" id="nextModeDisplay"></div>
+            <div class="countdown-number" id="countdownNumber"></div>
+        </div>
+    </div>
+
+
+    <script>
+
+        const pomodoroDurationInput = document.getElementById('pomodoroDuration');
+        const shortBreakDurationInput = document.getElementById('shortBreakDuration');
+        const longBreakDurationInput = document.getElementById('longBreakDuration');
+
+        let modes = {
+            pomodoro: 25 * 60,
+            "short-break": 5 * 60,
+            "long-break": 15 * 60
+        };
+
+        let currentMode = 'pomodoro';
+        let remaining = modes[currentMode];
+        let isRunning = false;
+        let targetTime = null;
+        let animationFrame = null;
+        let initialTime = modes[currentMode]; // Store the total duration when switching modes
+
+
+        // Settings variables
+        let autoStartBreaks = false;
+        let autoStartPomodoros = false;
+        let completedPomodoros = 0;
+        let modeSequence = ['pomodoro', 'short-break', 'pomodoro', 'short-break', 'pomodoro', 'short-break', 'pomodoro', 'long-break'];
+        let currentSequenceIndex = 0;
+        let chirpInterval;
+        let isTransitionSoundPlaying = false;
+
+        const timerDisplay = document.getElementById("timer-display");
+        const playPauseBtn = document.getElementById("playPauseBtn");
+
+        function updateDisplay(seconds) {
+            const min = String(Math.floor(seconds / 60)).padStart(2, '0');
+            const sec = String(seconds % 60).padStart(2, '0');
+            timerDisplay.textContent = `${min}:${sec}`;
+        }
+
+        // Update the switchMode function to properly reset all states
+        function switchMode(mode, fromTimerCompletion = false) {
+            // Cancel any running timer first
+            cancelAnimationFrame(animationFrame);
+
+            // Reset state variables
+            currentMode = mode;
+            remaining = modes[mode];
+            initialTime = modes[mode];
+            isRunning = false;
+            targetTime = null;
+
+            // Update UI elements
+            updateDisplay(remaining);
+            updateButtonStates();
+
+            // Get all relevant elements
+            const candle = document.querySelector('.candle');
+            const shadows = document.querySelector('.shadows');
+            const mouth = document.querySelector('.mouth');
+            const eyes = document.querySelectorAll('.eye');
+            const box = document.querySelector('.box');
+            const timerDisplay = document.getElementById('timer-display');
+
+            // Reset all elements to base state
+            candle.className = 'candle';
+            shadows.className = 'shadows';
+            mouth.classList.remove('happy');
+            eyes.forEach(eye => {
+                eye.classList.remove('sleep', 'gianteye');
+            });
+            box.className = 'box';
+            timerDisplay.classList.remove('stopped');
+            playPauseBtn.classList.remove('paused');
+
+            // Special handling if switching mode after timer completion
+            if (fromTimerCompletion) {
+                // Additional reset logic for completed timer
+                candle.classList.remove('lit');
+                shadows.classList.remove('lit');
+                if (mode === 'pomodoro') {
+                    // Reset to fresh pomodoro state
+                    eyes.forEach(eye => eye.classList.remove('glasses'));
+                }
+            }
+
+            // Apply mode-specific classes
+            if (mode === 'pomodoro') {
+                // Working mode
+                eyes.forEach(eye => eye.classList.remove('glasses'));
+                document.body.style.backgroundColor = 'var(--red)';
+            } else {
+                // Break mode
+                eyes.forEach(eye => eye.classList.add('glasses'));
+                eyes.forEach(eye => eye.classList.remove('gianteye'));
+                box.classList.add('break-mode');
+                candle.classList.add('relaxed');
+                shadows.classList.add('soft-glow');
+                document.body.style.backgroundColor = mode === 'short-break'
+                    ? 'var(--green)'
+                    : 'var(--blue)';
+            }
+
+            // Update active mode buttons
+            document.querySelectorAll('.mode-buttons button').forEach(btn => {
+                btn.classList.toggle('active', btn.id === mode);
+            });
+
+            // Update sequence index based on mode
+            if (!fromTimerCompletion) {
+                if (mode === 'pomodoro') {
+                    currentSequenceIndex = 0;
+                } else if (mode === 'short-break') {
+                    currentSequenceIndex = 1;
+                } else if (mode === 'long-break') {
+                    currentSequenceIndex = modeSequence.length - 1;
+                }
+            }
+
+            saveState();
+        }
+
+        window.addEventListener('beforeunload', saveState);
+
+
+        function startTimer() {
+            targetTime = Date.now() + remaining * 1000;
+            let lastFlameUpdate = 0; // Track when the flame was last updated
+            let lastStateSave = Date.now(); // Track when the state was last saved
+
+            function update() {
+                const now = Date.now();
+                const timeLeft = Math.max(0, Math.floor((targetTime - now) / 1000));
+
+                if (timeLeft !== remaining) {
+                    remaining = timeLeft;
+                    updateDisplay(remaining);
+
+                    // Only update flame every 2 seconds for smoother transitions
+                    if (Math.abs(lastFlameUpdate - remaining) >= 2) {
+                        const remainingPercent = (remaining / initialTime) * 100;
+                        updateFlameSize(remainingPercent, false);
+                        lastFlameUpdate = remaining;
+                    }
+
+                    // Save state every 10 seconds
+                    if (now - lastStateSave >= 10000) {
+                        saveState();
+                        lastStateSave = now;
+                    }
+                }
+
+                if (remaining > 0) {
+                    animationFrame = requestAnimationFrame(update);
+                } else {
+                    isRunning = false;
+                    // Update button state when timer completes
+                    updateButtonStates();
+
+
+                    // Handle auto mode cycling when timer completes
+                    handleAutoModeCycle();
+
+
+                    saveState();
+                }
+            }
+
+            update(); // start the animation loop
+        }
+
+
+        // Handle automatic mode cycling
+        function handleAutoModeCycle(fromLoad = false) {
+            // Clear any existing chirp interval
+            if (chirpInterval) {
+                clearInterval(chirpInterval);
+                chirpInterval = null;
+            }
+
+            // Get next mode
+            currentSequenceIndex = (currentSequenceIndex + 1) % modeSequence.length;
+            const nextMode = modeSequence[currentSequenceIndex];
+
+            // Update completed pomodoros count
+            if (currentMode === 'pomodoro') {
+                completedPomodoros++;
+            }
+
+            // Only proceed with auto-cycling if either auto-start setting is enabled
+            if (autoStartPomodoros || autoStartBreaks) {
+                // Show prepare countdown
+                showPrepareCountdown(nextMode, () => {
+                    // This callback runs after countdown completes
+                    switchMode(nextMode, true);
+
+                    // Auto-start the timer based on settings
+                    const shouldAutoStart =
+                        (nextMode === 'pomodoro' && autoStartPomodoros) ||
+                        ((nextMode === 'short-break' || nextMode === 'long-break') && autoStartBreaks);
+
+                    if (shouldAutoStart) {
+                        playPauseBtn.click();
+                    }
+                });
+            } else {
+                // Original non-auto-start behavior
+                let isAlertOpen = true;
+                chirpInterval = setInterval(chirp, 3000);
+                chirp(); // Play immediately
+
+                if (!fromLoad) {
+                    showAlert('Good job!', {
+                        title: 'Finished',
+                        showCancel: false,
+                        didClose: () => {
+                            isAlertOpen = false;
+                            if (chirpInterval) {
+                                clearInterval(chirpInterval);
+                                chirpInterval = null;
+                            }
+                            completeTimerReset();
+                        }
+                    });
+                } else {
+                    if (chirpInterval) {
+                        clearInterval(chirpInterval);
+                        chirpInterval = null;
+                    }
+                    completeTimerReset();
+                }
+            }
+            saveState();
+        }
+
+        // function to show the prepare countdown
+        function showPrepareCountdown(nextMode, callback) {
+            const overlay = document.getElementById('countdown-overlay');
+            const nextModeDisplay = document.getElementById('nextModeDisplay');
+            const countdownNumber = document.getElementById('countdownNumber');
+
+            // Set the next mode text
+            nextModeDisplay.textContent = nextMode.replace('-', ' ');
+
+            // Set text color based on nextMode
+            if (nextMode === 'pomodoro') {
+                nextModeDisplay.style.color = 'var(--red)';
+            } else if (nextMode === 'short-break') {
+                nextModeDisplay.style.color = 'var(--green)';
+            } else if (nextMode === 'long-break') {
+                nextModeDisplay.style.color = 'var(--blue)';
+            }
+
+            // Show overlay
+            overlay.classList.add('visible');
+
+            // Start countdown from 5
+            let count = 5;
+            countdownNumber.textContent = count;
+
+            const countdownInterval = setInterval(() => {
+                count--;
+                countdownNumber.textContent = count;
+
+                if (count <= 0) {
+                    clearInterval(countdownInterval);
+                    overlay.classList.remove('visible');
+                    callback();
+                }
+            }, 1000);
+
+            // Play transition sound
+            isTransitionSoundPlaying = true;
+            chirpInterval = setInterval(chirp, 5000);
+            chirp(); // Play immediately
+        }
+
+        function completeTimerReset() {
+            currentSequenceIndex = (currentSequenceIndex + 1) % modeSequence.length;
+            const nextMode = modeSequence[currentSequenceIndex];
+
+            if (autoStartPomodoros || autoStartBreaks) {
+                showPrepareCountdown(nextMode, () => {
+                    switchMode(nextMode, true);
+
+                    // Auto-start if enabled for this mode
+                    const shouldAutoStart =
+                        (nextMode === 'pomodoro' && autoStartPomodoros) ||
+                        ((nextMode === 'short-break' || nextMode === 'long-break') && autoStartBreaks);
+
+                    if (shouldAutoStart) {
+                        playPauseBtn.click();
+                    }
+                });
+            } else {
+                switchMode(nextMode, true);
+            }
+        }
+
+        function updateFlameSize(remainingPercent, isPaused) {
+            const candle = document.querySelector('.candle');
+            const shadows = document.querySelector('.shadows');
+
+            // Reset to base classes
+            candle.className = 'candle lit';
+            shadows.className = 'shadows lit';
+
+            if (isPaused) return;
+
+            // 5-size progression
+            if (remainingPercent > 85) {
+                // Size 1 (smallest)
+                candle.classList.add('size-1', 'anim-1');
+                shadows.classList.add('size-1');
+            } else if (remainingPercent > 70) {
+                // Size 1.5
+                candle.classList.add('size-1-5', 'anim-1-5');
+                shadows.classList.add('size-1-5');
+            } else if (remainingPercent > 50) {
+                // Size 2 (original medium)
+                candle.classList.add('size-2', 'anim-2');
+                shadows.classList.add('size-2');
+            } else if (remainingPercent > 30) {
+                // Size 2.5
+                candle.classList.add('size-2-5', 'anim-2-5');
+                shadows.classList.add('size-2-5');
+            } else {
+                // Size 3 (largest)
+                candle.classList.add('size-3', 'anim-3');
+                shadows.classList.add('size-3');
+            }
+        }
+
+
+        function updateButtonStates() {
+            const timerDisplay = document.getElementById('timer-display');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+
+            if (isRunning) {
+                playPauseBtn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g transform="scale(1.5) translate(-4, -4)">
+                <path d="M11 7H8V17H11V7Z" fill="currentColor" />
+                <path d="M13 17H16V7H13V17Z" fill="currentColor" />
+            </g>
+        </svg>`;
+                playPauseBtn.classList.remove('paused');
+                timerDisplay.classList.remove('stopped');
+            } else {
+                playPauseBtn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g transform="scale(1.5) translate(-4, -4)">
+                <path d="M15 12.3301L9 16.6603L9 8L15 12.3301Z" fill="currentColor" />
+            </g>
+        </svg>`;
+                playPauseBtn.classList.add('paused');
+                timerDisplay.classList.add('stopped');
+            }
+        }
+
+        playPauseBtn.addEventListener('click', () => {
+            const candle = document.querySelector('.candle');
+            const shadows = document.querySelector('.shadows');
+            const mouth = document.querySelector('.mouth');
+            const eyes = document.querySelectorAll('.eye');
+
+            // Stop any transition sounds if playing
+            if (isTransitionSoundPlaying && chirpInterval) {
+                clearInterval(chirpInterval);
+                chirpInterval = null;
+                isTransitionSoundPlaying = false;
+            }
+
+
+            if (isRunning) {
+                // Pause logic
+                cancelAnimationFrame(animationFrame);
+                remaining = Math.max(0, Math.floor((targetTime - Date.now()) / 1000));
+                isRunning = false;
+                targetTime = null;
+
+                // Visual changes for paused state
+                mouth.classList.remove('happy');
+                eyes.forEach(eye => {
+                    eye.classList.add('sleep');
+                    eye.classList.remove('gianteye');
+                });
+            } else {
+                // Play logic
+                isRunning = true;
+
+                // Light the candle
+                candle.className = 'candle lit size-1 anim-1';
+                shadows.className = 'shadows lit size-1';
+                mouth.classList.add('happy');
+                eyes.forEach(eye => {
+                    eye.classList.remove('sleep');
+                    // Only add gianteye during pomodoro mode
+                    if (currentMode === 'pomodoro') {
+                        //eye.classList.add('gianteye');
+                    } else {
+                        // Keep glasses during breaks when running
+                        eye.classList.add('glasses');
+                        eye.classList.remove('gianteye');
+                    }
+                });
+
+                // Calculate flame size
+                const remainingPercent = (remaining / initialTime) * 100;
+                updateFlameSize(remainingPercent, false);
+
+                startTimer();
+            }
+
+            // Update button states
+            updateButtonStates();
+
+            // Save state
+            setTimeout(saveState, 100);
+        });
+
+        // Test function to demonstrate all flame sizes over 20 seconds
+
+        function testFlameTransitions() {
+            const candle = document.querySelector('.candle');
+            const shadows = document.querySelector('.shadows');
+            const mouth = document.querySelector('.mouth');
+
+            // Make sure candle is lit
+            candle.className = 'candle lit';
+            shadows.className = 'shadows lit';
+            mouth.classList.add('happy');
+
+            //console.log("Starting flame size test...");
+
+            // Test all sizes in sequence
+            const sizes = [
+                { name: "Size 1 (smallest)", class: 'size-1 anim-1', delay: 0 },
+                { name: "Size 1.5", class: 'size-1-5 anim-1-5', delay: 2000 },
+                { name: "Size 2 (medium)", class: 'size-2 anim-2', delay: 4000 },
+                { name: "Size 2.5", class: 'size-2-5 anim-2-5', delay: 6000 },
+                { name: "Size 3 (largest)", class: 'size-3 anim-3', delay: 8000 },
+                { name: "Return to Size 1", class: 'size-1 anim-1', delay: 10000 }
+            ];
+
+            sizes.forEach(size => {
+                setTimeout(() => {
+                    //console.log(size.name);
+                    candle.className = `candle lit ${size.class}`;
+                    shadows.className = `shadows lit ${size.class.split(' ')[0]}`;
+                }, size.delay);
+            });
+        }
+
+        //testFlameTransitions();
+
+
+        // Settings Dialog Functionality
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsOverlay = document.getElementById('settingsOverlay');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const autoStartBreaksCheckbox = document.getElementById('autoStartBreaks');
+        const autoStartPomodorosCheckbox = document.getElementById('autoStartPomodoros');
+        const settingsResetBtn = document.getElementById('resetBtn');
+
+        // Open settings dialog
+        settingsBtn.addEventListener('click', () => {
+            // Update checkbox state from current settings
+            autoStartBreaksCheckbox.checked = autoStartBreaks;
+            autoStartPomodorosCheckbox.checked = autoStartPomodoros;
+
+            // Update duration inputs using our formatter
+            pomodoroDurationInput.value = formatMinutes(modes.pomodoro);
+            shortBreakDurationInput.value = formatMinutes(modes["short-break"]);
+            longBreakDurationInput.value = formatMinutes(modes["long-break"]);
+
+            // Show the settings overlay
+            settingsOverlay.style.display = 'flex';
+        });
+
+        // Close settings dialog
+        closeSettingsBtn.addEventListener('click', () => {
+            settingsOverlay.style.display = 'none';
+        });
+
+        // Input change handlers
+        pomodoroDurationInput.addEventListener('change', updateDurations);
+        shortBreakDurationInput.addEventListener('change', updateDurations);
+        longBreakDurationInput.addEventListener('change', updateDurations);
+
+        // Save settings
+        saveSettingsBtn.addEventListener('click', () => {
+            // Save settings
+            autoStartBreaks = autoStartBreaksCheckbox.checked;
+            autoStartPomodoros = autoStartPomodorosCheckbox.checked;
+
+            // Close dialog
+            settingsOverlay.style.display = 'none';
+
+            // Save to localStorage
+            saveSettings();
+
+            //console.log('Settings saved:', { autoStartBreaks, autoStartPomodoros });
+        });
+
+        // Click outside to close
+        settingsOverlay.addEventListener('click', (e) => {
+            if (e.target === settingsOverlay) {
+                settingsOverlay.style.display = 'none';
+            }
+        });
+
+        // Reset button click handler
+        settingsResetBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to reset all settings and timer state?')) {
+                resetAll();
+            }
+        });
+
+        function updateDurations() {
+            // Convert minutes to seconds and update modes
+            modes.pomodoro = Math.max(0.1 * 60, parseFloat(pomodoroDurationInput.value) * 60) || 25 * 60;
+            modes["short-break"] = Math.max(0.1 * 60, parseFloat(shortBreakDurationInput.value) * 60) || 5 * 60;
+            modes["long-break"] = Math.max(0.1 * 60, parseFloat(longBreakDurationInput.value) * 60) || 15 * 60;
+
+            // If currently in this mode, update the timer display
+            if (!isRunning) {
+                remaining = modes[currentMode];
+                initialTime = modes[currentMode];
+                updateDisplay(remaining);
+            }
+        }
+
+        function resetAll() {
+            // Clear localStorage items
+            localStorage.removeItem('pomodoroSettings');
+            localStorage.removeItem('pomodoroState');
+
+            // Reset to default values
+            autoStartBreaks = false;
+            autoStartPomodoros = false;
+            completedPomodoros = 0;
+            currentSequenceIndex = 0;
+
+            // Reset durations to defaults
+            modes.pomodoro = 25 * 60;
+            modes["short-break"] = 5 * 60;
+            modes["long-break"] = 15 * 60;
+
+            // Reset timer to initial state
+            currentMode = 'pomodoro';
+            remaining = modes[currentMode];
+            initialTime = modes[currentMode];
+            isRunning = false;
+            cancelAnimationFrame(animationFrame);
+
+            // Update UI
+            updateDisplay(remaining);
+            switchMode(currentMode);
+
+            // Update inputs in settings dialog if it's open
+            if (settingsOverlay.style.display === 'flex') {
+                pomodoroDurationInput.value = formatMinutes(modes.pomodoro);
+                shortBreakDurationInput.value = formatMinutes(modes["short-break"]);
+                longBreakDurationInput.value = formatMinutes(modes["long-break"]);
+                autoStartBreaksCheckbox.checked = autoStartBreaks;
+                autoStartPomodorosCheckbox.checked = autoStartPomodoros;
+            }
+
+
+            // Show confirmation
+            showAlert('All settings and timer state have been reset to defaults', {
+                title: 'Success',
+                showCancel: false
+            });
+        }
+
+        // Mode switching
+        document.querySelectorAll('.mode-buttons button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Reset sequence index based on selected mode
+                if (btn.id === 'pomodoro') {
+                    currentSequenceIndex = 0;
+                    document.querySelector('body').style.backgroundColor = 'var(--red)';
+                } else if (btn.id === 'short-break') {
+                    currentSequenceIndex = 1;
+                    document.querySelector('body').style.backgroundColor = 'var(--green)';
+                } else if (btn.id === 'long-break') {
+                    currentSequenceIndex = 7;
+                    document.querySelector('body').style.backgroundColor = 'var(--blue)';
+                }
+
+                switchMode(btn.id);
+            });
+        });
+
+        document.querySelectorAll('.number-input-wrapper').forEach(wrapper => {
+            const input = wrapper.querySelector('input');
+            wrapper.querySelector('.decrement').addEventListener('click', () => {
+                input.stepDown();
+                input.dispatchEvent(new Event('change'));
+            });
+            wrapper.querySelector('.increment').addEventListener('click', () => {
+                input.stepUp();
+                input.dispatchEvent(new Event('change'));
+            });
+        });
+
+
+
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Try to load saved settings first
+            loadSettings();
+
+            // Try to load saved state
+            if (!loadState()) {
+                // If no saved state, just update the display
+                updateDisplay(remaining);
+            }
+        });
+
+
+
+        /**************************
+         * //HANDLING PERSISTENCE *
+         **************************/
+
+        // Settings persistence
+        function saveSettings() {
+            const settings = {
+                autoStartBreaks,
+                autoStartPomodoros,
+                completedPomodoros,
+                currentSequenceIndex,
+                durations: {
+                    pomodoro: modes.pomodoro,
+                    shortBreak: modes["short-break"],
+                    longBreak: modes["long-break"]
+                }
+            };
+            localStorage.setItem('pomodoroSettings', JSON.stringify(settings));
+            //console.log('Settings saved:', settings);
+        }
+
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('pomodoroSettings');
+            if (!savedSettings) return false;
+
+            try {
+                const settings = JSON.parse(savedSettings);
+
+                autoStartBreaks = settings.autoStartBreaks || false;
+                autoStartPomodoros = settings.autoStartPomodoros || false;
+                completedPomodoros = settings.completedPomodoros || 0;
+                currentSequenceIndex = settings.currentSequenceIndex || 0;
+
+                // Load custom durations if they exist
+                if (settings.durations) {
+                    modes.pomodoro = settings.durations.pomodoro || 25 * 60;
+                    modes["short-break"] = settings.durations.shortBreak || 5 * 60;
+                    modes["long-break"] = settings.durations.longBreak || 15 * 60;
+                }
+
+
+                //console.log('Settings loaded:', settings);
+                return true;
+
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                return false;
+            }
+        }
+
+
+
+        // State persistence functions
+        function saveState() {
+            const candle = document.querySelector('.candle');
+            const shadows = document.querySelector('.shadows');
+            const timerDisplay = document.getElementById('timer-display');
+            const eyes = document.querySelectorAll('.eye');
+            const body = document.body;
+
+            // Check if any eye has the glasses class
+            const hasGlasses = Array.from(eyes).some(eye => eye.classList.contains('glasses'));
+
+
+            const state = {
+                currentMode: currentMode,
+                remaining: remaining,
+                isRunning: isRunning,
+                initialTime: initialTime,
+                wasPaused: !isRunning && timerDisplay.classList.contains('stopped'), // Track if it was explicitly paused
+                candleLit: candle.classList.contains('lit'),
+                candleSize: getCurrentSize(candle),
+                shadowSize: getCurrentSize(shadows),
+                mouthHappy: document.querySelector('.mouth').classList.contains('happy'),
+                eyesSleep: document.querySelector('.eye').classList.contains('sleep'),
+                glasses: hasGlasses,
+                timerCompleted: remaining === 0 && !isRunning,
+                backgroundColor: body.style.backgroundColor
+            };
+            localStorage.setItem('pomodoroState', JSON.stringify(state));
+        }
+
+        function getCurrentSize(element) {
+            if (element.classList.contains('size-1')) return 1;
+            if (element.classList.contains('size-2')) return 2;
+            if (element.classList.contains('size-3')) return 3;
+            return 1; // Default size
+        }
+
+        function loadState() {
+            const savedState = localStorage.getItem('pomodoroState');
+            if (!savedState) return false;
+
+            try {
+                const state = JSON.parse(savedState);
+                const timerDisplay = document.getElementById('timer-display');
+
+                // If timer was completed but not properly handled
+                if (state.timerCompleted) {
+                    handleAutoModeCycle(true); // Pass true to indicate loading from state
+                    return true;
+                }
+
+                // Restore basic state
+                currentMode = state.currentMode;
+                remaining = state.remaining;
+                initialTime = state.initialTime;
+                isRunning = state.isRunning || false; // Ensure this is explicitly set
+
+                // Update UI
+                document.querySelectorAll('.mode-buttons button').forEach(btn => {
+                    btn.classList.toggle('active', btn.id === currentMode);
+                });
+                updateDisplay(remaining);
+
+                // Restore visual elements
+                const candle = document.querySelector('.candle');
+                const shadows = document.querySelector('.shadows');
+                const mouth = document.querySelector('.mouth');
+                const eyes = document.querySelectorAll('.eye');
+
+                // Reset all
+                candle.className = 'candle';
+                shadows.className = 'shadows';
+                mouth.classList.remove('happy');
+                eyes.forEach(eye => eye.classList.remove('sleep'));
+                eyes.forEach(eye => eye.classList.remove('glasses'));
+
+                // Apply saved state
+                if (state.candleLit) {
+                    candle.classList.add('lit', `size-${state.candleSize || 1}`, `anim-${state.candleSize || 1}`);
+                    shadows.classList.add('lit', `size-${state.shadowSize || 1}`);
+                }
+                if (state.mouthHappy) mouth.classList.add('happy');
+                if (state.eyesSleep) eyes.forEach(eye => eye.classList.add('sleep'));
+                if (state.glasses) eyes.forEach(eye => eye.classList.add('glasses'));
+
+                // Restart timer if needed
+                if (state.isRunning) {
+                    isRunning = true;
+                    playPauseBtn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="scale(1.5) translate(-4, -4)">
+                        <path d="M11 7H8V17H11V7Z" fill="currentColor" />
+                    <path d="M13 17H16V7H13V17Z" fill="currentColor" />
+                    </g>
+                    </svg>`; // show pause icon
+                    playPauseBtn.classList.remove('paused');
+                    timerDisplay.classList.remove('stopped');
+                    startTimer();
+                } else {
+                    isRunning = false;
+                    playPauseBtn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="scale(1.5) translate(-4, -4)">
+                        <path d="M15 12.3301L9 16.6603L9 8L15 12.3301Z" fill="currentColor" />
+                    </g>
+                        </svg>`; // show play icon
+
+                    // Only add stopped class if it was a proper pause, not just a mode switch
+                    // later, might add a new flag in saveState function to track this
+                    if (state.wasPaused) {
+                        timerDisplay.classList.add('stopped');
+                        playPauseBtn.classList.add('paused');
+                    }
+                }
+
+                // Restore background color
+                if (state.backgroundColor) {
+                    document.body.style.backgroundColor = state.backgroundColor;
+                }
+
+                //console.log('State loaded:', { currentMode, isRunning, remaining });
+                return true;
+            } catch (error) {
+                console.error('Error loading state:', error);
+                return false;
+            }
+        }
+
+
+        // Alert control functions
+        function showAlert(message, options = {}) {
+            const {
+                title = 'Alert',
+                showCancel = true,
+                confirmText = 'OK',
+                cancelText = 'Cancel',
+                onConfirm = () => { },
+                onCancel = () => { },
+                didClose = () => { }
+            } = options;
+
+            const alertOverlay = document.getElementById('customAlertOverlay');
+            const alertTitle = alertOverlay.querySelector('.custom-alert-title');
+            const alertBody = alertOverlay.querySelector('.custom-alert-body');
+            const confirmBtn = alertOverlay.querySelector('.confirm');
+            const cancelBtn = alertOverlay.querySelector('.cancel');
+
+            alertTitle.textContent = title;
+            alertBody.innerHTML = `<p>${message}</p>`;
+            confirmBtn.textContent = confirmText;
+            cancelBtn.style.display = showCancel ? 'block' : 'none';
+
+            alertOverlay.style.display = 'flex';
+
+            // Event handlers
+            function handleConfirm() {
+                hideAlert();
+                onConfirm();
+                didClose();
+            }
+
+            function handleCancel() {
+                hideAlert();
+                onCancel();
+                didClose();
+            }
+
+            confirmBtn.onclick = handleConfirm;
+            cancelBtn.onclick = handleCancel;
+            alertOverlay.querySelector('.custom-alert-close').onclick = handleCancel;
+
+            // Close when clicking outside alert
+            alertOverlay.onclick = function (e) {
+                if (e.target === alertOverlay) handleCancel();
+            };
+        }
+
+        function hideAlert() {
+            document.getElementById('customAlertOverlay').style.display = 'none';
+        }
+
+        // Check if any eye element has glasses class
+        function hasGlasses() {
+            const eyeElements = document.querySelectorAll('.eye');
+            for (let eye of eyeElements) {
+                if (eye.classList.contains('glasses')) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function formatMinutes(seconds) {
+            const minutes = seconds / 60;
+            // If it's a whole number, return as integer, otherwise keep 1 decimal
+            return minutes % 1 === 0 ? minutes.toString() : minutes.toFixed(1);
+        }
+
+
+        function chirp() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const now = ctx.currentTime;
+
+            for (let i = 0; i < 2; i++) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                const startTime = now + i * 0.25;
+                const endTime = startTime + 0.2;
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1600, startTime);
+                osc.frequency.exponentialRampToValueAtTime(800, endTime);
+
+                gain.gain.setValueAtTime(0.3, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, endTime);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(startTime);
+                osc.stop(endTime);
+            }
+        }
+
+
+
+
+    </script>
+
+
+
+</body>
+
+
+</html>
